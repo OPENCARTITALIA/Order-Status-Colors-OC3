@@ -1,0 +1,102 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <button type="submit" form="form-order-status-colors" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa fa-save"></i></button>
+        <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a>
+      </div>
+      <h1>{{ heading_title }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="container-fluid">
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-paint-brush"></i> {{ text_edit }}</h3>
+      </div>
+      <div class="panel-body">
+        <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-order-status-colors" class="form-horizontal">
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-status">{{ entry_status }}</label>
+            <div class="col-sm-10">
+              <select name="module_order_status_colors_status" id="input-status" class="form-control">
+                {% if module_order_status_colors_status %}
+                <option value="1" selected="selected">{{ text_enabled }}</option>
+                <option value="0">{{ text_disabled }}</option>
+                {% else %}
+                <option value="1">{{ text_enabled }}</option>
+                <option value="0" selected="selected">{{ text_disabled }}</option>
+                {% endif %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_colors }}</label>
+            <div class="col-sm-10">
+              <p class="help-block">{{ text_help }}</p>
+              <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                  <thead>
+                    <tr>
+                      <td class="text-left">{{ text_status_name }}</td>
+                      <td class="text-left" style="width: 260px;">{{ text_color }}</td>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for order_status in order_statuses %}
+                    {% set current_color = module_order_status_colors_colors[order_status.order_status_id] is defined and module_order_status_colors_colors[order_status.order_status_id] ? module_order_status_colors_colors[order_status.order_status_id] : '#ffffff' %}
+                    <tr>
+                      <td class="text-left">{{ order_status.name }}</td>
+                      <td class="text-left">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                          <input type="color"
+                                 class="osc-color-picker"
+                                 data-target="osc-color-{{ order_status.order_status_id }}"
+                                 value="{{ current_color }}"
+                                 style="width:52px; height:34px; padding:2px; border:1px solid #ccc; border-radius:4px;" />
+                          <input type="text"
+                                 id="osc-color-{{ order_status.order_status_id }}"
+                                 name="module_order_status_colors_colors[{{ order_status.order_status_id }}]"
+                                 value="{{ current_color }}"
+                                 class="form-control osc-color-text"
+                                 maxlength="7"
+                                 style="max-width:120px;" />
+                        </div>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+              <p class="help-block">{{ text_white_default }}</p>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="text/javascript"><!--
+$('.osc-color-picker').on('input change', function() {
+    $('#' + $(this).data('target')).val($(this).val());
+});
+
+$('.osc-color-text').on('input change', function() {
+    var value = $(this).val();
+    if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+        $('.osc-color-picker[data-target="' + this.id + '"]').val(value);
+    }
+});
+//--></script>
+{{ footer }}

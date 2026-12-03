@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<modification>
+    <name>Order Status Colors</name>
+    <code>order_status_colors</code>
+    <version>1.0.2</version>
+    <author>Agenzia Web OPENCARTITALIA</author>
+    <link>https://www.opencartitalia.org</link>
+
+    <!-- Expose order_status_id in getOrders(), used both by Order List and Dashboard Latest Orders -->
+    <file path="admin/model/sale/order.php">
+        <operation>
+            <search><![CDATA[
+SELECT o.order_id, CONCAT(o.firstname, ' ', o.lastname) AS customer
+            ]]></search>
+            <add position="replace"><![CDATA[
+SELECT o.order_id, o.order_status_id, CONCAT(o.firstname, ' ', o.lastname) AS customer
+            ]]></add>
+        </operation>
+    </file>
+
+    <!-- Admin > Sales > Orders -->
+    <file path="admin/controller/sale/order.php">
+        <operation>
+            <search><![CDATA[
+$results = $this->model_sale_order->getOrders($filter_data);
+            ]]></search>
+            <add position="after"><![CDATA[
+
+		$status_colors = $this->config->get('module_order_status_colors_status') ? (array)$this->config->get('module_order_status_colors_colors') : array();
+
+        // Automatically choose black or white text according to the background color.
+        $osc_text_color = function($background) {
+            $hex = ltrim((string)$background, '#');
+
+            if (!preg_match('/^[0-9A-Fa-f]{6}$/', $hex)) {
+                return '';
+            }
+
+            $r = hexdec(substr($hex, 0, 2));
+            $g = hexdec(substr($hex, 2, 2));
+            $b = hexdec(substr($hex, 4, 2));
+
+            // YIQ perceived brightness: light backgrounds => black text, dark => white text.
+            $yiq = (($r * 299) + ($g * 587) + ($b * 114)) / 1000;
+
+            return ($yiq >= 150) ? '#000000' : '#ffffff';
+        };
+            ]]></add>
+        </operation>
+        <operation>
+            <search><![CDATA[
+'order_status'  => $result['order_status'] ? $result['order_status'] : $this->language->get('text_missing'),
+            ]]></search>
+            <add position="after"><![CDATA[
+				'status_color'  => isset($status_colors[$result['order_status_id']]) ? $status_colors[$result['order_status_id']] : '',
+                'status_text_color' => isset($status_colors[$result['order_status_id']]) ? $osc_text_color($status_colors[$result['order_status_id']]) : '',
+            ]]></add>
+        </operation>
+    </file>
+
+    <file path="admin/view/template/sale/order_list.twig">
+        <operation>
+            <search><![CDATA[
+<td class="text-left">{{ order.order_status }}</td>
+            ]]></search>
+            <add position="replace"><![CDATA[
+<td class="text-left"{% if order.status_color %} style="background-color: {{ order.status_color }}; color: {{ order.status_text_color }};"{% endif %}>{{ order.order_status }}</td>
+            ]]></add>
+        </operation>
+    </file>
+
+    <!-- Dashboard > Latest Orders -->
+    <file path="admin/controller/extension/dashboard/recent.php">
+        <operation>
+            <search><![CDATA[
+$results = $this->model_sale_order->getOrders($filter_data);
+            ]]></search>
+            <add position="after"><![CDATA[
+
+		$status_colors = $this->config->get('module_order_status_colors_status') ? (array)$this->config->get('module_order_status_colors_colors') : array();
+
+        // Automatically choose black or white text according to the background color.
+        $osc_text_color = function($background) {
+            $hex = ltrim((string)$background, '#');
+
+            if (!preg_match('/^[0-9A-Fa-f]{6}$/', $hex)) {
+                return '';
+            }
+
+            $r = hexdec(substr($hex, 0, 2));
+            $g = hexdec(substr($hex, 2, 2));
+            $b = hexdec(substr($hex, 4, 2));
+
+            // YIQ perceived brightness: light backgrounds => black text, dark => white text.
+            $yiq = (($r * 299) + ($g * 587) + ($b * 114)) / 1000;
+
+            return ($yiq >= 150) ? '#000000' : '#ffffff';
+        };
+            ]]></add>
+        </operation>
+        <operation>
+            <search><![CDATA[
+'status'     => $result['order_status'],
+            ]]></search>
+            <add position="after"><![CDATA[
+				'status_color' => isset($status_colors[$result['order_status_id']]) ? $status_colors[$result['order_status_id']] : '',
+                'status_text_color' => isset($status_colors[$result['order_status_id']]) ? $osc_text_color($status_colors[$result['order_status_id']]) : '',
+            ]]></add>
+        </operation>
+    </file>
+
+    <file path="admin/view/template/extension/dashboard/recent_info.twig">
+        <operation>
+            <search><![CDATA[
+<td>{{ order.status }}</td>
+            ]]></search>
+            <add position="replace"><![CDATA[
+<td{% if order.status_color %} style="background-color: {{ order.status_color }}; color: {{ order.status_text_color }};"{% endif %}>{{ order.status }}</td>
+            ]]></add>
+        </operation>
+    </file>
+</modification>
